@@ -6,7 +6,7 @@
     "lib": ["ES2022"],
     "types": ["node"],
     "strict": true,
-    "exactOptionalPropertyTypes": true,
+    "exactOptionalPropertyTypes": false,
     "noUncheckedIndexedAccess": false,
     "declaration": true,
     "declarationMap": true,
