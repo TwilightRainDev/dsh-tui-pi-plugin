@@ -256,20 +256,26 @@ export async function openPiSession(options: PiSessionOptions): Promise<AgentSes
       }
       if (placement === 'steer') command.streamingBehavior = 'steer'
       else if (placement === 'followup' || (placement === 'turn' && running)) command.streamingBehavior = 'followUp'
+      // Marked before the send: PI can open the turn before this call returns,
+      // and the turn's own row is written from what was marked.
+      translator.expectInput(input.clientMessageId, message)
       const response = await connection.call(command)
-      if (!response.success) return { accepted: false, reason: piText('pi-message-refused', { err: firstLine(response.error) || piText('pi-no-detail') }) }
+      if (!response.success) {
+        translator.forgetInput()
+        return { accepted: false, reason: piText('pi-message-refused', { err: firstLine(response.error) || piText('pi-no-detail') }) }
+      }
       const disposition = str(rec(response.data)?.disposition)
       // PI answers `started`, `queued` or `handled`. A version that drops the
       // field still queues whatever carried a streaming behavior, and that is
       // the one case where the client must record an id.
       const queued = disposition === 'queued' || (disposition === undefined && command.streamingBehavior !== undefined)
       if (queued) {
+        translator.forgetInput()
         pending.set(input.clientMessageId, { text: input.text, placement: command.streamingBehavior === 'steer' ? 'steer' : 'followup' })
       } else {
         // PI took it: `started` opens a run, `handled` means an extension
         // command consumed it. Either way the channel's preview row is done,
         // and leaving it pending would turn the next Esc into a dock.
-        translator.expectInput(input.clientMessageId)
         emit([{ type: 'pending.changed', items: [], claimed: [input.clientMessageId] }])
       }
       return { accepted: true, reason: disposition }

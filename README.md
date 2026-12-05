@@ -5,7 +5,30 @@ the user's own `pi` (pi coding agent) over its RPC mode: one child process,
 JSONL over stdio, no npm package of pi's to bundle and nothing installed behind
 the user's back.
 
-## Install
+This package runs in two ways, and the same PI backend serves both.
+
+## Run it on its own (no dsh)
+
+```sh
+npx @twilightrain/dsh-tui-pi        # or: dsh-tui-pi, once installed globally
+```
+
+That is the whole install. It needs Node and a working `pi`; it does not need
+`dsh`, a profile, or any file written by dsh. What it starts is a cordis root of
+its own, the PI backend registered into that root, and the TUI mounted on top
+with PI already selected as the kernel.
+
+What still comes from DeepSeek's npm packages, and why: the TUI itself
+(`@deepseek-harness-tui/dsh-tui`) and the libraries it imports for its data model
+(session records, LLM message shapes, atomic writes, the question store). Those
+are ordinary libraries pulled in as dependencies, pinned to the versions the TUI
+expects. The dsh command, its profile loader, its service host and its kernel are
+not involved.
+
+Limits of this mode: the DSH kernel is not offered (there is no dsh host to open
+it), and nothing that only exists in a profile applies. PI is the kernel.
+
+## Run it as a dsh-tui plugin
 
 This is a dsh-tui plugin: it runs inside a dsh profile, so `dsh` has to be
 installed and the TUI has to already exist as a profile. The plugin does not

@@ -40,8 +40,12 @@ export interface PiTranslator {
   readonly model: string | undefined
   readonly provider: string | undefined
   readonly effort: string | undefined
-  /** The channel id of the input that opened the turn about to start. */
-  expectInput(clientMessageId: string): void
+  /** The input that opened the turn about to start: its channel id and the
+   *  text that was sent. PI does not echo user messages back, so the turn's
+   *  own row is built here. */
+  expectInput(clientMessageId: string, text: string): void
+  /** The input did not open a turn after all (queued, or refused): drop it. */
+  forgetInput(): void
   /** The settle that follows is an interruption this client asked for. */
   markInterrupted(): void
   /** `get_state` after the child answered: identity and starting settings. */
@@ -64,7 +68,7 @@ export function createPiTranslator(deps: PiTranslatorDeps): PiTranslator {
   let model: string | undefined
   let provider: string | undefined
   let effort: string | undefined
-  let pendingUserMessageId: string | undefined
+  let pendingUserMessage: { readonly id: string; readonly text: string } | undefined
   let interrupted = false
   let settled = false
   const openTools = new Map<string, { readonly turn: number; readonly step: number; readonly startedAt: number }>()
@@ -95,8 +99,11 @@ export function createPiTranslator(deps: PiTranslatorDeps): PiTranslator {
     get model() { return model },
     get provider() { return provider },
     get effort() { return effort },
-    expectInput(clientMessageId: string) {
-      pendingUserMessageId = clientMessageId
+    expectInput(clientMessageId, text) {
+      pendingUserMessage = { id: clientMessageId, text }
+    },
+    forgetInput() {
+      pendingUserMessage = undefined
     },
     markInterrupted() {
       interrupted = true
@@ -131,13 +138,27 @@ export function createPiTranslator(deps: PiTranslatorDeps): PiTranslator {
           interrupted = false
           settled = false
           status = 'running'
-          const userMessageId = pendingUserMessageId
-          pendingUserMessageId = undefined
+          const opened = pendingUserMessage
+          pendingUserMessage = undefined
+          // PI's records carry no user message, so the row for what the user
+          // sent is written here, before the turn it opened.
+          const userRow: AgentEvent[] = opened === undefined ? [] : [{
+            type: 'user.message',
+            id: opened.id,
+            anchor: opened.id,
+            seq: ++seq,
+            turn,
+            time: Date.now(),
+            source: 'user',
+            text: opened.text,
+            blocks: [{ type: 'text', text: opened.text }],
+          }]
           return {
             wake: 'sync',
             events: [
               ...closed,
-              { type: 'turn.start', turn, origin: 'user', ...(userMessageId === undefined ? {} : { userMessageId }), time: Date.now() },
+              ...userRow,
+              { type: 'turn.start', turn, origin: 'user', ...(opened === undefined ? {} : { userMessageId: opened.id }), time: Date.now() },
               { type: 'session.status', status },
             ],
           }
