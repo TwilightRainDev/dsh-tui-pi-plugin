@@ -7,10 +7,39 @@ the user's back.
 
 ## Install
 
+This is a dsh-tui plugin: it runs inside a dsh profile, so `dsh` has to be
+installed and the TUI has to already exist as a profile. The plugin does not
+carry a TUI of its own.
+
 ```sh
+npm run build                                               # produce lib/
 dsh plugin --profile dsh-tui add /path/to/dsh-tui-pi        # a directory
 dsh plugin --profile dsh-tui add ./dsh-tui-pi-0.1.0.tgz     # a packed tarball
 ```
+
+Then make sure the package is a profile *layer*, because the assembly reads
+`dsh.profile.bundles` and nothing else:
+
+- dsh 0.2.2-rc.5 and the versions around it install the package but do **not**
+  append it to that list. Edit `$DSH_HOME/profiles/dsh-tui/package.json` and add
+  the package name to `dsh.profile.bundles`:
+
+  ```json
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-harness-tui/dsh-tui",
+        "@twilightrain/dsh-tui-pi"
+      ]
+    }
+  }
+  ```
+
+  Without that line the plugin is installed as a plain dependency: no error, no
+  picker row, nothing to see. Check this first when the backend does not appear.
+- Newer dsh versions are documented to append it themselves when the package
+  declares `dsh.bundle`; if the line shows up on its own, no edit is needed.
 
 Restart dsh-tui afterwards: the picker reads installed bundles at boot, so a
 plugin that has just been added does not appear until the next start.
@@ -44,6 +73,17 @@ initialization, per-message retraction. `pi`'s RPC has no command for them.
   the conversation; restoring files is refused with a sentence that says so.
 - Queued message ids are inferred. `pi`'s `queue_update` carries text only, and
   the dock matches entries back by text and position.
+
+## Checks
+
+```sh
+npm run selfcheck   # 31 checks, no pi binary needed
+npm run check       # build + selfcheck
+```
+
+The self-check covers framing, live translation, history replay, the declared
+event set and the session directory layout. What it cannot cover is a real
+child process: that needs a `pi` and a model endpoint, and is done by hand.
 
 ## Notes for whoever changes this package
 

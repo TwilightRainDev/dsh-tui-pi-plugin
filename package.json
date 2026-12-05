@@ -26,7 +26,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "selfcheck": "node --import tsx/esm scripts/selfcheck.ts"
+    "selfcheck": "node --import tsx/esm scripts/selfcheck.ts",
+    "check": "npm run build && npm run selfcheck"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
