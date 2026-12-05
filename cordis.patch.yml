@@ -1,0 +1,6 @@
+# `dsh.bundle` is what makes this package a profile layer: the plugin manager
+# only appends an installed package to `dsh.profile.bundles` when its
+# package.json declares one, and the host's assembly reads exactly that list.
+# A backend-only bundle needs this file and no rows: the backend is declared in
+# dsh-plugin.json and assembled by the host, not mounted as a plugin row.
+[]

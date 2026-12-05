@@ -1,0 +1,36 @@
+{
+  "name": "@twilightrain/dsh-tui-pi",
+  "version": "0.1.0",
+  "description": "PI (pi coding agent) backend plugin for dsh-tui: drives the user's own pi over its RPC mode",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19 || >=24"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib",
+    "dsh-plugin.json",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "selfcheck": "node --import tsx/esm scripts/selfcheck.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.0"
+  }
+}

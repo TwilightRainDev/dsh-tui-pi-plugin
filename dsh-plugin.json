@@ -1,0 +1,58 @@
+{
+  "$schema": "urn:dsh-std:community-draft:dsh-plugin:0.15",
+  "manifestVersion": "0.15",
+  "id": "dev.twilightrain.pi-backend",
+  "name": "PI Backend",
+  "version": "0.1.0",
+  "facets": {
+    "host": {
+      "entry": "lib/index.js",
+      "apiVersion": "v1alpha1"
+    }
+  },
+  "requires": {
+    "contracts": []
+  },
+  "permissions": [],
+  "contributes": {
+    "commands": [],
+    "x-dsh-tui": [
+      {
+        "apiVersion": "tui.dsh/v1alpha1",
+        "kind": "Backend",
+        "id": "dev.twilightrain.pi-backend",
+        "name": "pi_backend",
+        "spec": {
+          "id": "pi",
+          "label": {
+            "text": "PI"
+          },
+          "shortLabel": "PI",
+          "product": "pi",
+          "capabilities": [
+            "native",
+            "models",
+            "effort",
+            "compact",
+            "commands",
+            "context",
+            "fork",
+            "rewind",
+            "rename",
+            "images",
+            "diagnostics"
+          ],
+          "grants": [],
+          "confirmation": {
+            "policy": "confirm"
+          }
+        }
+      }
+    ]
+  },
+  "subscriptions": [],
+  "license": "MIT",
+  "source": {
+    "repository": "https://github.com/TwilightRainDev/dsh-tui-pi"
+  }
+}
