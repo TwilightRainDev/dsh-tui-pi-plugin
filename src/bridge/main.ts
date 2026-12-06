@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { Context } from '@deepseek-ai/cordis'
-import { hostModule } from './host.js'
+import { requireHost, hostModule } from './host.js'
 
 interface Manifest {
   readonly id: string
@@ -55,6 +55,7 @@ function pluginSpec(): unknown {
 }
 
 export async function startBridge(options: BridgeOptions = {}): Promise<Context> {
+  requireHost()
   const kernel = options.kernel ?? 'pi'
   const [plugin, host, lite, registry, contribution, owned] = await Promise.all([
     hostModule<HostPlugin>('plugin.js'),
