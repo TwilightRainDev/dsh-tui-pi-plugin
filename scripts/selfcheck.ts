@@ -18,6 +18,7 @@
  * Run: node --import tsx/esm scripts/selfcheck.ts
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import type { AgentEvent } from '../src/agent/events.js'
 import { installPiLocale, piText } from '../src/backends/pi/text.js'
 import { LineFramer } from '../src/backends/pi/rpc/frame.js'
@@ -26,6 +27,7 @@ import { piEmits } from '../src/backends/pi/translate/events.js'
 import { createPiTranslator } from '../src/backends/pi/translate/live.js'
 import { historyFromEntries, activePath } from '../src/backends/pi/history.js'
 import { sessionBucket, piStorage } from '../src/backends/pi/storage.js'
+import { HOST_VERSION, PEERS, installCommand } from '../src/bridge/host.js'
 
 let passed = 0
 const check = (label: string, ok: boolean, detail?: string): void => {
@@ -198,6 +200,32 @@ const check = (label: string, ok: boolean, detail?: string): void => {
   check('storage: an explicitly configured directory is flat', flat.layout === 'flat' && flat.sessionsRoot === '/tmp/sessions', `${flat.layout} ${flat.sessionsRoot}`)
   const bucket = piStorage({ PI_CODING_AGENT_DIR: '/tmp/agent' }, '/tmp/project')
   check('storage: the default root uses buckets', bucket.layout === 'bucket' && bucket.sessionsRoot === '/tmp/agent/sessions', `${bucket.layout} ${bucket.sessionsRoot}`)
+}
+
+// ── 6. install surface ──────────────────────────────────────────────────
+{
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+    dependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+    peerDependenciesMeta?: Record<string, { optional?: boolean }>
+  }
+  check('install: the plugin itself declares no dependencies',
+    Object.keys(manifest.dependencies ?? {}).length === 0,
+    Object.keys(manifest.dependencies ?? {}).join(','))
+
+  const byName = (a: readonly [string, string], b: readonly [string, string]): number => a[0].localeCompare(b[0])
+  const declared = Object.entries(manifest.peerDependencies ?? {}).sort(byName)
+  check('install: the checked peers are exactly the declared peers',
+    JSON.stringify(declared) === JSON.stringify([...PEERS].sort(byName)),
+    declared.map(([name]) => name).join(','))
+  check('install: every peer is optional, so a profile install adds nothing',
+    declared.every(([name]) => manifest.peerDependenciesMeta?.[name]?.optional === true),
+    declared.filter(([name]) => manifest.peerDependenciesMeta?.[name]?.optional !== true).map(([name]) => name).join(','))
+  check('install: the frontend pin follows the version the entry drives',
+    manifest.peerDependencies?.['@deepseek-harness-tui/dsh-tui'] === HOST_VERSION)
+  check('install: the fix-it command names every peer',
+    PEERS.every(([name, range]) => installCommand().includes(`${name}@${range}`)),
+    installCommand())
 }
 
 console.log(`\nselfcheck OK (${passed} checks)`)

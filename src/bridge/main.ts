@@ -8,8 +8,8 @@
  * (the frontend degrades) or owned by the frontend itself.
  */
 import { readFileSync } from 'node:fs'
-import { Context } from '@deepseek-ai/cordis'
-import { requireHost, hostModule } from './host.js'
+import type { Context } from '@deepseek-ai/cordis'
+import { requirePeers, hostModule } from './host.js'
 
 interface Manifest {
   readonly id: string
@@ -55,9 +55,12 @@ function pluginSpec(): unknown {
 }
 
 export async function startBridge(options: BridgeOptions = {}): Promise<Context> {
-  requireHost()
+  // Before any peer is imported: the check has to be able to answer with the
+  // install command, which a failed static import never gets the chance to do.
+  requirePeers()
   const kernel = options.kernel ?? 'pi'
-  const [plugin, host, lite, registry, contribution, owned] = await Promise.all([
+  const [cordis, plugin, host, lite, registry, contribution, owned] = await Promise.all([
+    import('@deepseek-ai/cordis'),
     hostModule<HostPlugin>('plugin.js'),
     import('@deepseek-harness-tui/dsh-tui') as Promise<HostRoot>,
     hostModule<HostLiteProfile>('lite-profile.js'),
@@ -70,7 +73,7 @@ export async function startBridge(options: BridgeOptions = {}): Promise<Context>
     load: async () => ({ backend: owned.backend }),
   })
 
-  const ctx = new Context()
+  const ctx = new cordis.Context()
   // The frontend reads this before anything else; an empty list means "no command line".
   ctx.provide('cmdlineArgs', [])
   const config = host.Config({

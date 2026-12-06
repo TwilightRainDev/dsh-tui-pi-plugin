@@ -9,21 +9,23 @@ This package runs in two ways, and the same PI backend serves both.
 
 ## Run it on its own (no dsh)
 
+The frontend and the libraries it reads are the host in this mode, so they are
+peers rather than dependencies: install them beside this package once.
+
 ```sh
-npx @twilightrain/dsh-tui-pi        # or: dsh-tui-pi, once installed globally
+npm install -g @twilightrain/dsh-tui-pi
+dsh-tui-pi
 ```
 
-That is the whole install. It needs Node and a working `pi`; it does not need
-`dsh`, a profile, or any file written by dsh. What it starts is a cordis root of
-its own, the PI backend registered into that root, and the TUI mounted on top
-with PI already selected as the kernel.
+Missing or wrong-versioned peers are not a stack trace: the launcher names them
+and prints the one command that installs them. It needs Node and a working `pi`
+besides; no `dsh`, no profile, no file written by dsh. What it starts is a cordis
+root of its own, the PI backend registered into it, and the TUI mounted on top
+with PI as the kernel.
 
-What still comes from DeepSeek's npm packages, and why: the TUI itself
-(`@deepseek-harness-tui/dsh-tui`) and the libraries it imports for its data model
-(session records, LLM message shapes, atomic writes, the question store). Those
-are ordinary libraries pulled in as dependencies, pinned to the versions the TUI
-expects. The dsh command, its profile loader, its service host and its kernel are
-not involved.
+Why peers and not dependencies: a dsh profile already provides all of them, and
+carrying them here would add about 220 MB of duplicate libraries to every profile
+that installs this 1 MB plugin.
 
 Limits of this mode: the DSH kernel is not offered (there is no dsh host to open
 it), and nothing that only exists in a profile applies. PI is the kernel.
@@ -31,8 +33,8 @@ it), and nothing that only exists in a profile applies. PI is the kernel.
 ## Run it as a dsh-tui plugin
 
 This is a dsh-tui plugin: it runs inside a dsh profile, so `dsh` has to be
-installed and the TUI has to already exist as a profile. The plugin does not
-carry a TUI of its own.
+installed and the TUI has to already exist as a profile. The plugin carries no
+TUI and no libraries of its own: what it imports comes from the profile.
 
 ```sh
 npm run build                                               # produce lib/
